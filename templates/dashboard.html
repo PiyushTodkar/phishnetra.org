@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - PhishNetra{% endblock %}
+
+{% block content %}
+<nav class="navbar animate-fade">
+    <a href="#" class="nav-brand bounce-ocean">
+        <i class="fas fa-fish"></i> PhishNetra
+    </a>
+    <div class="nav-links">
+        <span class="user-greeting">Welcome, <strong>{{ username }}</strong></span>
+        <a href="{{ url_for('logout') }}" class="nav-link logout-btn"><i class="fas fa-ship"></i> Docking/Logout</a>
+    </div>
+</nav>
+
+<div class="dashboard-container">
+    
+    <div class="admin-stats animate-up">
+        <div class="stat-card glass-effect">
+            <div class="stat-label"><i class="fas fa-microscope"></i> Total Scans</div>
+            <div class="stat-value">{{ history|length }}</div>
+        </div>
+        <div class="stat-card glass-effect">
+            <div class="stat-label"><i class="fas fa-shield-virus"></i> Threats Hooked</div>
+            <div class="stat-value" style="color: var(--danger-color);">
+                {{ history|selectattr('is_phishing', 'equalto', True)|list|length }}
+            </div>
+        </div>
+        <div class="stat-card glass-effect">
+            <div class="stat-label"><i class="fas fa-anchor"></i> Trust Score</div>
+            <div class="stat-value" style="color: var(--accent-teal);">98%</div>
+        </div>
+    </div>
+
+    <div class="scan-card glass-effect animate-up" style="animation-delay: 0.1s;">
+        <div class="card-header">
+            <h1 class="scan-title floating-ocean">Data Ocean Scanner</h1>
+            <p class="scan-subtitle">
+                Enter a link below to verify if it is safe.
+            </p>
+        </div>
+
+        <div class="search-box">
+            <div class="input-wrapper">
+                <i class="fas fa-search input-icon" style="color: var(--accent-teal);"></i>
+                <input type="text" id="url-input" class="url-input" placeholder="Cast your URL here (e.g., https://example.com)">
+            </div>
+            <button onclick="analyzeUrl()" id="analyze-btn" class="btn-primary">
+                <i class="fas fa-anchor"></i> <span>ANALYZE</span>
+            </button>
+        </div>
+
+        <div id="result-box" class="result-box animate-fade">
+            <div class="result-content">
+                <h3 id="result-title"></h3>
+                <div id="result-reasons"></div>
+            </div>
+        </div>
+    </div>
+
+    <section class="history-section animate-up" style="animation-delay: 0.2s;">
+        <div class="history-header">
+            <h2>Security Logs</h2>
+            <div class="header-actions">
+                <span class="badge badge-safe">{{ history|length }} Recorded Events</span>
+            </div>
+        </div>
+        
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Target Resource</th>
+                        <th>Analysis Verdict</th>
+                        <th>Scan Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in history %}
+                    <tr class="history-row">
+                        <td class="url-cell" title="{{ item.url }}">
+                            <i class="fas fa-link" style="color: var(--accent-teal); margin-right: 0.5rem;"></i>
+                            {{ item.url }}
+                        </td>
+                        <td>
+                            {% if item.is_phishing %}
+                            <span class="badge-phishing"><i class="fas fa-skull"></i> MALICIOUS</span>
+                            {% else %}
+                            <span class="badge-safe"><i class="fas fa-check-circle"></i> SECURE</span>
+                            {% endif %}
+                        </td>
+                        <td style="color: var(--text-secondary); font-size: 0.85rem; font-family: monospace;">
+                            {{ item.scan_date.strftime('%Y-%m-%d %H:%M:%S') }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: var(--text-secondary); padding: 4rem; font-style: italic;">
+                            No records found in current surveillance logs.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+    <div id="result-overlay" class="result-overlay" style="display: none;">
+        <div class="result-card glass-effect">
+            <div id="result-icon-container" class="result-icon-container"></div>
+            <h2 id="final-verdict"></h2>
+            <div id="verdict-details" class="verdict-details"></div>
+            <button onclick="closeResult()" class="btn-primary" style="margin-top: 2rem; width: auto;">
+                <i class="fas fa-redo"></i> NEW SCAN
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="scanning-overlay" class="scanning-overlay" style="display: none;">
+    <div class="sonar-container">
+        <div class="sonar-wave"></div>
+        <div class="sonar-wave"></div>
+        <div class="sonar-wave"></div>
+        <i class="fas fa-anchor sonar-anchor"></i>
+    </div>
+    <div class="scanning-status">
+        <h2 id="status-text">DEPLOYING_SONAR_ARRAY...</h2>
+        <div class="progress-bar-container">
+            <div id="scan-progress" class="progress-fill"></div>
+        </div>
+        <p id="status-subtext">Calibrating sensors for surface ripples...</p>
+    </div>
+</div>
+
+<script>
+    const statusMessages = [
+        { main: "DEPLOYING_SONAR_ARRAY...", sub: "Calibrating sensors for surface ripples..." },
+        { main: "PROBING_DATA_STRATA...", sub: "Measuring URL metadata density..." },
+        { main: "HOOKING_PARCEL_ATTRIBUTES...", sub: "Authenticating SSL/TLS certificates..." },
+        { main: "ANALYZING_RIPPLE_PATTERNS...", sub: "Comparing against known threat signatures..." },
+        { main: "FINALIZING_CATCH...", sub: "Processing results through RF/XGBoost models..." }
+    ];
+
+    function closeResult() {
+        document.getElementById('result-overlay').style.display = 'none';
+        document.getElementById('url-input').value = '';
+        document.body.style.background = '';
+    }
+
+    async function analyzeUrl() {
+        const urlInput = document.getElementById('url-input');
+        const url = urlInput.value.trim();
+        if (!url) return;
+
+        const scanningOverlay = document.getElementById('scanning-overlay');
+        const statusText = document.getElementById('status-text');
+        const statusSubtext = document.getElementById('status-subtext');
+        const progressFill = document.getElementById('scan-progress');
+        const resultOverlay = document.getElementById('result-overlay');
+        const iconContainer = document.getElementById('result-icon-container');
+        const finalVerdict = document.getElementById('final-verdict');
+        const verdictDetails = document.getElementById('verdict-details');
+        scanningOverlay.style.display = 'flex';
+        progressFill.style.width = '0%';
+        
+        let progress = 0;
+        let messageIndex = 0;
+        
+        // Start simulated delay
+        const updateInterval = setInterval(() => {
+            progress += 1;
+            progressFill.style.width = `${progress}%`;
+            
+            if (progress % 20 === 0 && messageIndex < statusMessages.length - 1) {
+                messageIndex++;
+                statusText.innerText = statusMessages[messageIndex].main;
+                statusSubtext.innerText = statusMessages[messageIndex].sub;
+            }
+        }, 120); // 120ms * 100 = 12 seconds
+
+        try {
+            const response = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: url })
+            });
+            const result = await response.json();
+
+            await new Promise(resolve => setTimeout(resolve, 12000));
+            clearInterval(updateInterval);
+
+            scanningOverlay.style.display = 'none';
+
+            if (response.ok) {
+                const isPhish = result.is_phishing;
+                resultOverlay.style.display = 'flex';
+                resultOverlay.className = 'result-overlay ' + (isPhish ? 'overlay-danger' : 'overlay-safe');
+                
+                if (isPhish) {
+                    document.body.style.background = 'radial-gradient(circle at center, #2b0a0a 0%, #001219 100%)';
+                    iconContainer.innerHTML = '<i class="fas fa-skull-crossbones verdict-icon icon-danger glitch-effect"></i>';
+                    finalVerdict.innerText = 'HOOKED: MALICIOUS THREAT';
+                    finalVerdict.style.color = '#ff6b6b';
+                } else {
+                    document.body.style.background = 'radial-gradient(circle at center, #0a2e2b 0%, #001219 100%)';
+                    iconContainer.innerHTML = '<i class="fas fa-shield-check verdict-icon icon-safe"></i>';
+                    finalVerdict.innerText = 'CLEAR WATERS: URL SECURE';
+                    finalVerdict.style.color = 'var(--accent-cyan)';
+                }
+
+                let detailsHtml = '<ul class="final-reasons">';
+                result.reasons.forEach(reason => {
+                    detailsHtml += `<li><i class="fas fa-check-double"></i> ${reason}</li>`;
+                });
+                detailsHtml += '</ul>';
+                verdictDetails.innerHTML = detailsHtml;
+            }
+        } catch (err) {
+            console.error('Scan failed:', err);
+            scanningOverlay.style.display = 'none';
+        }
+    }
+</script>
+{% endblock %}

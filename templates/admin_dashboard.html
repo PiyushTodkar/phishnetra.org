@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Intelligence Center - Admin{% endblock %}
+
+{% block content %}
+<nav class="navbar">
+    <a href="#" class="nav-brand">
+        <i class="fas fa-brain"></i> Intelligence Center
+    </a>
+    <div class="user-tag">
+        <a href="{{ url_for('admin_training') }}" class="badge badge-safe" style="text-decoration: none; margin-right: 0.5rem; border: 1px solid var(--accent-blue);">
+            <i class="fas fa-brain"></i> ML TRAINING
+        </a>
+        <span class="badge badge-phishing">LEVEL: ALPHA</span>
+        <a href="{{ url_for('logout') }}" class="logout-link">
+            <i class="fas fa-power-off"></i> Terminate Session
+        </a>
+    </div>
+</nav>
+
+<div class="container animate-fade">
+    <div class="admin-stats">
+        <div class="stat-card glass-effect">
+            <div class="stat-label">TOTAL OPERATORS</div>
+            <div class="stat-value">{{ users|length }}</div>
+        </div>
+        <div class="stat-card glass-effect">
+            <div class="stat-label">BLACK-LISTED</div>
+            <div class="stat-value">{{ blacklist|length }}</div>
+        </div>
+        <div class="stat-card glass-effect">
+            <div class="stat-label">THREAT SCANS</div>
+            <div class="stat-value">{{ scans|length }}</div>
+        </div>
+    </div>
+
+    <section class="history-section" style="margin-top: 2rem;">
+        <h2>Global Blacklist Registry</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Blocked URL</th>
+                        <th>Reason for Block</th>
+                        <th>Date Added</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in blacklist %}
+                    <tr>
+                        <td class="url-cell"><strong>{{ item.url }}</strong></td>
+                        <td>{{ item.reason }}</td>
+                        <td>{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" style="text-align: center; padding: 2rem;">No URLs currently blacklisted.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="history-section" style="margin-top: 2rem;">
+        <h2>Global Threat Registry (Scans)</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Operator</th>
+                        <th>Target URL</th>
+                        <th>Verdict</th>
+                        <th>Confidence</th>
+                        <th>Detection Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scan in scans %}
+                    <tr>
+                        <td><strong>{{ scan.username }}</strong></td>
+                        <td class="url-cell">{{ scan.url }}</td>
+                        <td>
+                            {% if scan.verdict == 'Phishing' %}
+                            <span class="badge badge-phishing">PHISHING</span>
+                            {% else %}
+                            <span class="badge badge-safe">SAFE</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ (scan.confidence * 100)|round(1) }}%</td>
+                        <td>{{ scan.date.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" style="text-align: center; padding: 2rem;">No global data available.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Portal - PhishNetra{% endblock %}
+
+{% block content %}
+<nav class="navbar">
+    <a href="{{ url_for('admin_dashboard') }}" class="nav-brand">
+        <i class="fas fa-microchip"></i> Admin Data Portal
+    </a>
+    <div class="user-tag">
+        <a href="{{ url_for('admin_dashboard') }}" class="logout-link" style="margin-right: 1rem;">
+            <i class="fas fa-chart-line"></i> Dashboard
+        </a>
+        <a href="{{ url_for('logout') }}" class="logout-link">
+            <i class="fas fa-power-off"></i> Logout
+        </a>
+    </div>
+</nav>
+
+<div class="container animate-fade" style="max-width: 600px; margin: 4rem auto;">
+    
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="glass-effect" style="padding: 2rem;">
+            <h3 style="margin-bottom: 1.5rem; font-size: 1.5rem;"><i class="fas fa-shield-virus"></i> Manual URL Blacklist</h3>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">
+                Any URL added here will bypass the Machine Learning algorithms and be instantly flagged as a malicious threat globally.
+            </p>
+            <div class="form-group">
+                <input type="text" id="blacklist-url" class="input-field" placeholder="URL to blacklist (e.g., http://badsite.com)">
+            </div>
+            <div class="form-group">
+                <input type="text" id="blacklist-reason" class="input-field" placeholder="Reason (e.g., Identified Phishing Campaign)">
+            </div>
+            <button class="btn-primary" onclick="addToBlacklist()" style="width: 100%; padding: 1rem;">
+                <i class="fas fa-plus-circle"></i> Add to Blacklist Policy
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function addToBlacklist() {
+        const url = document.getElementById('blacklist-url').value;
+        const reason = document.getElementById('blacklist-reason').value;
+        if(!url) return;
+
+        try {
+            const response = await fetch('/admin/blacklist', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url, reason })
+            });
+            const result = await response.json();
+            if(result.success) {
+                alert('URL Blacklisted successfully!');
+                document.getElementById('blacklist-url').value = '';
+                document.getElementById('blacklist-reason').value = '';
+            } else {
+                alert(result.error);
+            }
+        } catch(e) {
+            alert('Operation failed');
+        }
+    }
+</script>
+{% endblock %}
